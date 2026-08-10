@@ -28,7 +28,6 @@
 \author{%
   John Roth\\
   EN.705.742 Advanced Applied Machine Learning\\
-  Summer 2026\\
   \texttt{jroth1414/AresSeg}
 }
 
@@ -44,15 +43,18 @@ and a satellite-pretrained DINOv3 model at three seeds; a parameter-free majorit
 the Segment Anything Model (SAM) region-oracle serve as references. All systems share a
 leakage-safe split, ignore-label handling, objective, expert test sets, and a preregistered paired
 seed/image bootstrap with Holm correction. Conventional systems reach mean Curiosity test
-\miou{} of 0.810--0.824 and all exceed the training-derived majority baseline by at least 0.754
-(adjusted $p<0.001$). We find no corrected evidence that ImageNet initialization improves a tested
+\miou{} of 0.737--0.824, and each of the three preregistered comparisons exceeds the
+training-derived majority baseline by at least 0.754 (adjusted $p<0.001$). We find no corrected
+evidence that ImageNet initialization improves a tested
 architecture and no corrected overall or class-specific difference between the configured
 SegFormer-B2 and CNN systems. The validation-selected U-Net transfers from Curiosity to
 Opportunity/Spirit with mean \miou{} 0.792, a 0.030 drop and 90\% interval $[0.725,0.848]$, thereby
 satisfying the prespecified robustness rule. DINOv3-SAT obtains the highest mean \miou{} (0.836)
 and significantly exceeds Tiny U-Net by 0.148, whereas SAM's label-assisted region upper bound
-does not. These results favor careful representation transfer and compact SegFormer-B0 efficiency
-over a simple CNN-versus-transformer narrative.
+does not---even though its 0.93 big-rock \iou{} is 1.8 times the best learned score, which
+localizes the aggregate gap to the common classes rather than to the rare hazard. These results
+favor careful representation transfer and compact SegFormer-B0 efficiency over a simple
+CNN-versus-transformer narrative.
 \end{abstract}
 
 \section{Introduction}
@@ -89,7 +91,13 @@ visually and statistically harder than soil or bedrock.
   \includegraphics[width=\textwidth]{figures/final/qualitative_msl.png}
   \caption{Two Curiosity expert-test scenes selected deterministically for high big-rock (top) and
   sand (bottom) coverage. SAM is a label-assisted region-oracle upper bound, not a deployable
-  semantic classifier. All colors use one fixed terrain palette; black denotes ignored pixels.}
+  semantic classifier. All panels use one fixed terrain palette---
+  \textcolor[HTML]{CD853F}{$\blacksquare$}~soil,
+  \textcolor[HTML]{708090}{$\blacksquare$}~bedrock,
+  \textcolor[HTML]{EED6AF}{$\blacksquare$}~sand,
+  \textcolor[HTML]{8B0000}{$\blacksquare$}~big rock---and black denotes ignored pixels. In the
+  bottom row SAM assigns the sand field to soil, illustrating how accurate region boundaries can
+  still carry the wrong terrain label.}
   \label{fig:qual-msl}
 \end{figure}
 
@@ -180,6 +188,7 @@ decay $10^{-4}$, batch size 8, at most 50 epochs, gradient clipping at 1.0, and 
 patience 10 \cite{loshchilov2019adamw}. The best validation-\miou{} checkpoint is evaluated once.
 
 \subsection{Statistical protocol and reproducibility}
+\label{sec:stats}
 
 Learned arms use seeds 1414, 1415, and 1416. For each comparison, 10,000 bootstrap replicates
 resample training seeds and then paired images within seeds. We report percentile 90\% intervals
@@ -246,8 +255,8 @@ bootstrap intervals. Table~\ref{tab:hypotheses} gives the final hypothesis-level
   \centering
   \includegraphics[width=0.93\textwidth]{figures/final/hypothesis_forest.png}
   \caption{Paired effect estimates. Positive values favor the first named side of each
-  comparison. Blue marks corrected significance; gray marks nonsignificance. Family C per-class
-  tests are reported in the appendix.}
+  comparison. Blue marks corrected significance; gray marks nonsignificance. The eight Family-C
+  per-class tests share this family and are reported in Table~\ref{tab:family-c}.}
   \label{fig:inference}
 \end{figure}
 
@@ -260,18 +269,28 @@ bootstrap intervals. Table~\ref{tab:hypotheses} gives the final hypothesis-level
 \end{table}
 
 \subsection{Terrain classes, rover shift, and foundation models}
+\label{sec:results-h4}
 
 The heatmap in Figure~\ref{fig:class-h4} shows that strong aggregate scores coexist with weaker and
-more variable big-rock recognition. The validation-selected pretrained U-Net has mean MSL
+more variable big-rock recognition: every learned system scores 0.92--0.98 on soil but only
+0.11--0.51 on big rock. The validation-selected pretrained U-Net has mean MSL
 \miou{} 0.821 and mean MER \miou{} 0.792. Its drop is only 0.030; the hierarchical MER 90\%
-interval is $[0.725,0.848]$, whose lower bound is far above MER majority (0.068). H4 is supported,
-although seed 1416's MER score (0.714) cautions against a single-run transfer claim.
+interval is $[0.725,0.848]$, whose lower bound is far above MER majority (0.068). H4 is supported.
+The mean, however, hides the per-seed pattern: seed 1414 improves on MER ($0.808\to0.837$), seed
+1415 is essentially flat ($0.834\to0.824$), and the entire mean drop is produced by seed 1416
+($0.822\to0.714$). Transfer is therefore better described as usually intact but occasionally
+brittle than as uniformly mild degradation.
 
 DINOv3-SAT exceeds Tiny U-Net by 0.148 with interval $[0.091,0.190]$ and adjusted
 $p=2.0\times10^{-4}$. SAM's region-oracle scores only 0.631 and is 0.058 below Tiny U-Net; its
-one-sided comparison is not significant. H5 is supported through DINOv3, not through SAM. This
-distinction matters: strong class-aware features transfer across planets, while generic object
-partitioning alone does not solve terrain semantics.
+one-sided comparison is not significant. H5 is supported through DINOv3, not through SAM. The
+per-class view in Figure~\ref{fig:class-h4} shows the aggregate hides opposite behavior on the two
+kinds of class. SAM's deficit is confined to the common terrain---0.66 soil, 0.47 bedrock, and
+0.47 sand, against at least 0.92, 0.84, and 0.87 respectively for every learned system---whereas
+on big rock its 0.926 is 1.8 times the best learned score (0.514, scratch SegFormer-B0) and more
+than double DINOv3-SAT's 0.450. Class-aware features are what transfer across planets, but on the
+rare hazard class the binding constraint is evidently region delineation rather than
+representation.
 
 \begin{figure}[t]
   \centering
@@ -283,8 +302,8 @@ partitioning alone does not solve terrain semantics.
     \centering
     \includegraphics[width=\linewidth]{figures/final/cross_rover_generalization.png}
   \end{minipage}
-  \caption{Left: mean terrain-class IoU. Right: paired Curiosity and MER U-Net results, with
-  training-derived majority references. Diamonds denote means.}
+  \caption{Left: mean terrain-class IoU for the complete system inventory. Right: paired Curiosity
+  and MER U-Net results, with training-derived majority references. Diamonds denote means.}
   \label{fig:class-h4}
 \end{figure}
 
@@ -300,15 +319,27 @@ pretraining family as formally defined still does not pass correction.
 DINOv3-SAT provides the clearest positive transfer result despite the largest viewpoint and
 planetary domain gap. Its advantage over Tiny U-Net does not establish superiority to all
 conventional systems, but it does show that large-scale self-supervised satellite features remain
-useful after adaptation. Conversely, SAM's target-assisted region upper bound underperforms Tiny
-U-Net; an autonomous class labeler could only do worse under this proposal partition. Semantic
-terrain representation, not mask granularity alone, appears to be the decisive ingredient.
+useful after adaptation. SAM's target-assisted region upper bound underperforms Tiny U-Net overall,
+and an autonomous class labeler could only do worse under this proposal partition, so for aggregate
+\miou{} semantic terrain representation rather than mask granularity is the decisive ingredient.
+
+That aggregate reading should not be extended to the rare class, because the per-class evidence
+inverts. On big rock, class-agnostic proposals plus an oracle label reach 0.926 while the best
+learned system manages 0.514---a gap far larger than any difference this study found among the
+learned systems, and one that no amount of pretraining closed. Learned models are not failing to
+recognize big rock so much as failing to delineate it, since a partition built with no terrain
+semantics at all recovers most of the missing overlap. The comparison is not a deployable result:
+the oracle consults the target to name each region, and the same proposals are actively harmful on
+soil, bedrock, and sand. It does, however, identify where the remaining headroom on the
+safety-relevant class lies, and it suggests that a hybrid of learned semantics with a class-agnostic
+boundary prior is a more promising direction for big rock than further architecture search.
 
 Cross-rover transfer is encouraging but uneven. Mean degradation meets a strict bound and MER
-performance remains far above majority, yet the weakest seed falls more than 0.10 below the other
-two. Operational use should therefore ensemble or calibrate across conditions rather than deploy a
-single checkpoint on the basis of mean \miou{}. Rare big-rock uncertainty is also more safety
-relevant than another small improvement on soil.
+performance remains far above majority, yet two seeds transfer with no material loss while the
+third falls more than 0.10 below them. A 0.030 mean is thus an average over a split outcome,
+not a description of typical behavior. Operational use should therefore ensemble or calibrate
+across conditions rather than deploy a single checkpoint on the basis of mean \miou{}. Rare
+big-rock uncertainty is also more safety relevant than another small improvement on soil.
 
 \section{Limitations and broader impacts}
 
@@ -334,11 +365,14 @@ verify current record terms.
 Under one leakage-safe, three-seed protocol, conventional CNN and transformer systems all perform
 strongly and decisively beat majority, but neither ImageNet pretraining nor configured
 CNN--transformer differences survive multiplicity correction. A validation-selected U-Net meets
-the preregistered Curiosity-to-MER robustness rule. DINOv3-SAT yields the highest mean score and
-supports H5, while SAM proposals alone do not. The most defensible next experiment is therefore a
-compact DINO-style or SegFormer-B0 representation with explicit uncertainty and rare-rock
-objectives, evaluated on new rover and lighting strata rather than another unconstrained
-architecture ranking.
+the preregistered Curiosity-to-MER robustness rule on average, though only two of its three seeds
+transfer without loss. DINOv3-SAT yields the highest mean score and supports H5, while SAM
+proposals alone do not---yet the same proposals carry by far the best big-rock overlap, so the
+aggregate verdict and the rare-class evidence point in different directions. The most defensible
+next experiment is therefore a compact DINO-style or SegFormer-B0 representation combined with a
+class-agnostic boundary prior, carrying explicit uncertainty and rare-rock objectives, and
+evaluated on new rover and lighting strata rather than through another unconstrained architecture
+ranking.
 
 \section*{Data and code availability}
 
@@ -355,6 +389,11 @@ secrets, checkpoints, and generated prediction rasters are intentionally exclude
 \appendix
 
 \section{Additional qualitative results}
+
+Figure~\ref{fig:qual-mer} shows the cross-rover predictions behind the H4 result of
+Section~\ref{sec:results-h4}, Figure~\ref{fig:gradcam} probes where the U-Net big-rock logit is
+spatially sensitive, and Figure~\ref{fig:curves} reports representative optimization behavior.
+None of these panels enters a preregistered test.
 
 \begin{figure}[h]
   \centering
@@ -381,13 +420,34 @@ secrets, checkpoints, and generated prediction rasters are intentionally exclude
   \label{fig:curves}
 \end{figure}
 
+\section{Family-C per-class tests}
+
+Table~\ref{tab:family-c} lists the eight class-specific tests that Figure~\ref{fig:inference}
+omits. They share one Holm family with the two overall tests, so the family carries ten tests in
+total. No test approaches significance. The big-rock intervals are an order of magnitude wider than
+the other three classes in both comparisons, which is the inferential counterpart of the rare-class
+weakness visible in Figure~\ref{fig:class-h4}: with so few big-rock pixels, this protocol could not
+have resolved an architecture difference on that class even if one existed.
+
+\begin{table}[h]
+  \centering
+  \caption{Family-C per-class paired tests. Positive values favor SegFormer-B2. Adjusted $p$ comes
+  from the ten-test Holm family described in Section~\ref{sec:stats}.}
+  \label{tab:family-c}
+  \input{generated/family_c_per_class.tex}
+\end{table}
+
 \section{Exploratory perspective-biased adapter screen}
 
 The Mars Perspective-Biased Adapter (MPBA) screen compared native, content-only, static, raw-$y$,
 and learned range-cutoff routing for U-Net and SegFormer-B0 on validation seed 1414. Raw-$y$ gained
-0.0071 mean \miou{} over native across backbones and range-cutoff gained 0.0041, but neither met the
-joint promotion constraints for big-rock IoU, other-class preservation, latency, and routing use.
-No variant was evaluated on the gold test, so the experiment remains exploratory.
+0.0071 mean \miou{} over native across backbones and range-cutoff gained 0.0041, but neither
+cleared the joint promotion rule (Figure~\ref{fig:mpba}). Both variants failed the latency budget
+on both backbones, and both failed to beat the content-only control on at least one backbone---the
+decisive check, since a gain that a content-only adapter also delivers is not evidence for
+perspective. Across the four backbone--variant cells, big-rock IoU failed in two and other-class
+preservation in one; routing utilization was the only constraint satisfied everywhere. No variant
+was evaluated on the gold test, so the experiment remains exploratory.
 
 \begin{figure}[h]
   \centering

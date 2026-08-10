@@ -1,0 +1,15 @@
+\begin{tabular}{llrrr}
+\toprule
+Comparison & Class & $\Delta$ \iou{} & 90\% CI & Adjusted $p$ \\
+\midrule
+segformer vs unet & soil & +0.0026 & $[-0.005,+0.011]$ & 1.000 \\
+ & bedrock & +0.0003 & $[-0.007,+0.008]$ & 1.000 \\
+ & sand & +0.0087 & $[-0.003,+0.024]$ & 1.000 \\
+ & big\_rock & -0.0344 & $[-0.161,+0.068]$ & 1.000 \\
+\midrule
+segformer vs deeplabv3plus & soil & -0.0002 & $[-0.004,+0.003]$ & 1.000 \\
+ & bedrock & +0.0041 & $[-0.007,+0.017]$ & 1.000 \\
+ & sand & +0.0047 & $[-0.006,+0.017]$ & 1.000 \\
+ & big\_rock & +0.0129 & $[-0.118,+0.170]$ & 1.000 \\
+\bottomrule
+\end{tabular}
