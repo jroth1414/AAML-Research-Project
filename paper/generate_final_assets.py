@@ -1,4 +1,4 @@
-"""Generate data-grounded figures and LaTeX tables for the final NeurIPS report.
+"""Generate data-grounded figures and LaTeX tables for the final research report.
 
 Every quantitative panel is derived from the canonical result store, sealed verdict file, or
 archived exploratory MPBA store. Qualitative panels use the saved prediction masks; no synthetic

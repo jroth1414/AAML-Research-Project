@@ -249,7 +249,7 @@ requirement. The confirmatory GPU sweep has not completed; the CPU smoke remains
 
 ## 2026-08-10 — final-report review pass · branch `paper-final-revisions`
 
-Audited `paper/roth_final_neurips.tex` against the sealed artifacts before submission. The
+Audited the final report source against the sealed artifacts before submission. The
 integrity trail held everywhere it was checked: all 47 Protocol-V5 hashes still match, the V5
 digest quoted in §4.3 recomputes, every effect/CI/adjusted-p in §5 matches `verdicts.json`, all
 twelve Table-1 rows reproduce from `results_store.csv`, the 179.1 V100-hours and 5.37 h median
@@ -286,3 +286,32 @@ prediction rasters are intentionally untracked.
 and zero undefined references; main body still ends on page 7, inside the 9-page limit. The
 pre-existing `tests/test_mpba_runner.py` collection error on Windows (`import fcntl` in
 `scripts/run_mpba_experiment.py`) is unrelated and untouched.
+
+## 2026-08-10 — drop the submission checklist, de-brand the report files
+
+Per user request the report is no longer presented as a conference submission.
+
+- Removed the paper checklist section and deleted `paper/final_checklist.tex`.
+- `paper/roth_final_neurips.{tex,pdf}` -> `paper/roth_final_report.{tex,pdf}`.
+- `paper/neurips2026/` -> `paper/style/`, and its style file -> `style/reportfmt.sty`
+  (`\ProvidesPackage{style/reportfmt}`, which also clears the long-standing
+  requested-vs-provided package-name warning). Deleted the two unused upstream
+  template documents that shipped alongside it; only the style file was ever used.
+- Updated the `\usepackage` line, the README report links, and the asset-generator
+  docstring.
+
+Layout is unchanged: the style file is vendored as-is and the report has always
+built with the `[preprint]` option, under which the conference track strings are
+never typeset and the first-page notice reads only "Preprint." A provenance header
+now records the rename and keeps the upstream authorship credit.
+
+Two references remain by design and should not be scrubbed: the vendored style
+file's upstream credit and internal `@neurips*` macro names (third-party code, none
+of it rendered), and the SegFormer citation's publication venue in
+`paper/references.bib` and `proposal/roth_proposal.tex` — that is a factual
+bibliographic record.
+
+**Gate:** `latexmk` builds 11 pages (was 12; the checklist was the difference) with
+zero overfull boxes, zero undefined references, and no package warnings; a text scan
+of the built PDF finds no checklist content and no conference acronym. 134 tests
+green, ruff + black clean.

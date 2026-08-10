@@ -12,8 +12,8 @@ The project compares convolutional, transformer, and foundation-model approaches
 
 The completed study contains 30 learned three-seed runs plus the majority and SAM references. The strongest mean Curiosity score is **0.836 mIoU** (DINOv3-SAT); the validation-selected U-Net reaches **0.792 mIoU** on Opportunity/Spirit, a **0.030** cross-rover drop. The sealed analysis supports H1, H4, and H5 and rejects H0, H2, and H3.
 
-- [Final NeurIPS 2026-format report (PDF)](paper/roth_final_neurips.pdf)
-- [LaTeX source](paper/roth_final_neurips.tex)
+- [Final research report (PDF)](paper/roth_final_report.pdf)
+- [LaTeX source](paper/roth_final_report.tex)
 - [Machine-readable hypothesis verdicts](experiments/manifests/verdicts.json)
 - [Generated final result summary](paper/generated/final_results.json)
 
