@@ -1,4 +1,4 @@
-"""Generate data-grounded figures and LaTeX tables for the final NeurIPS report.
+"""Generate data-grounded figures and LaTeX tables for the final research report.
 
 Every quantitative panel is derived from the canonical result store, sealed verdict file, or
 archived exploratory MPBA store. Qualitative panels use the saved prediction masks; no synthetic
@@ -67,7 +67,23 @@ MODELS = [
     ("sam", "vit-b", "region_oracle_upper_bound", "SAM region-oracle upper bound", "sam"),
 ]
 
-HEATMAP_MODELS = [MODELS[i] for i in (0, 1, 2, 4, 6, 8, 10, 11)]
+HEATMAP_MODELS = MODELS
+
+# Hand-tuned label anchors for the capacity panel. The 24-27M cluster overprints under any
+# automatic placement, so cluster members are stacked to the right and joined by leader lines.
+# Values are data coordinates (parameters in millions, mIoU).
+CAPACITY_LABELS = {
+    "Tiny U-Net": (0.155, 0.6825, "left", False),
+    "SegFormer B0 · pretrained": (0.95, 0.8385, "left", True),
+    "SegFormer B0 · scratch": (0.42, 0.7855, "left", True),
+    "U-Net R34 · scratch": (62.0, 0.8455, "left", True),
+    "U-Net R34 · pretrained": (62.0, 0.8340, "left", True),
+    "SegFormer B2 · pretrained": (62.0, 0.8225, "left", True),
+    "DeepLabV3+ R50 · scratch": (62.0, 0.8110, "left", True),
+    "DeepLabV3+ R50 · pretrained": (62.0, 0.7995, "left", True),
+    "SegFormer B2 · scratch": (36.0, 0.7360, "left", False),
+    "DINOv3-SAT ViT-L/16": (430.0, 0.8365, "left", True),
+}
 
 
 def setup_style() -> None:
@@ -117,20 +133,21 @@ def performance_overview() -> None:
             ax.plot([scores.min(), scores.max()], [y, y], lw=4, alpha=0.25, color=color)
         ax.scatter(scores, np.full(len(scores), y), s=34, color=color, edgecolor="white", zorder=3)
         ax.scatter(scores.mean(), y, marker="D", s=38, color="#111111", zorder=4)
-        ax.text(0.89, y, f"{scores.mean():.3f}", va="center", ha="right", fontsize=8)
+        # Mean values live in a reserved right-hand gutter so they never overprint a marker.
+        ax.text(1.045, y, f"{scores.mean():.3f}", va="center", ha="right", fontsize=8)
     ax.set_yticks(range(len(MODELS)), [item[3] for item in MODELS])
     ax.invert_yaxis()
-    ax.set_xlim(0, 0.91)
+    ax.set_xlim(0, 1.06)
+    ax.set_xticks(np.arange(0, 1.01, 0.2))
     ax.set_xlabel("MSL expert-test mIoU")
     ax.set_title("Three-seed performance; diamonds mark seed means")
     ax.grid(axis="x", color="#E2E4E8", lw=0.8)
-    ax.axvspan(0, 0.15, color="#F2F2F2", zorder=-2)
     ax.legend(
         handles=[
             Line2D([], [], marker="o", ls="", color="#555", label="individual seed"),
             Line2D([], [], marker="D", ls="", color="#111", label="seed mean"),
         ],
-        loc="lower right",
+        loc="lower left",
         frameon=False,
     )
     fig.tight_layout()
@@ -139,7 +156,8 @@ def performance_overview() -> None:
 
 
 def parameter_efficiency() -> None:
-    fig, ax = plt.subplots(figsize=(7.2, 4.7))
+    fig, ax = plt.subplots(figsize=(7.6, 4.9))
+    ax.set_xscale("log")
     for spec in MODELS[1:11]:
         values = seed_values(spec)
         if values.empty:
@@ -147,15 +165,28 @@ def parameter_efficiency() -> None:
         params = float(values.total_parameters.dropna().median())
         score = float(values.value.mean())
         color = PALETTE[spec[4]]
-        ax.scatter(params / 1e6, score, s=85, color=color, edgecolor="white", linewidth=1.1)
+        ax.scatter(
+            params / 1e6, score, s=85, color=color, edgecolor="white", linewidth=1.1, zorder=3
+        )
+        text_x, text_y, ha, leader = CAPACITY_LABELS[spec[3]]
         label = spec[3].replace(" · pretrained", " P").replace(" · scratch", " S")
         ax.annotate(
-            label, (params / 1e6, score), xytext=(5, 4), textcoords="offset points", fontsize=7
+            label,
+            xy=(params / 1e6, score),
+            xytext=(text_x, text_y),
+            ha=ha,
+            va="center",
+            fontsize=7,
+            arrowprops=(
+                {"arrowstyle": "-", "color": "#9AA0A6", "lw": 0.6, "shrinkA": 1, "shrinkB": 3}
+                if leader
+                else None
+            ),
         )
-    ax.set_xscale("log")
     ax.set_xlabel("Trainable parameters (millions, log scale)")
     ax.set_ylabel("Mean MSL expert-test mIoU")
-    ax.set_ylim(0.66, 0.85)
+    ax.set_xlim(0.07, 1600)
+    ax.set_ylim(0.66, 0.855)
     ax.grid(color="#E2E4E8", lw=0.8)
     ax.set_title("Accuracy–capacity trade-off")
     fig.tight_layout()
@@ -170,7 +201,7 @@ def per_class_heatmap() -> None:
         frame = rows_for(model, backbone, variant, metric="iou", stratum="per_class")
         matrix.append([frame[frame.scope == terrain].value.mean() for terrain in CLASSES])
     data = np.asarray(matrix, dtype=float)
-    fig, ax = plt.subplots(figsize=(7.6, 4.3))
+    fig, ax = plt.subplots(figsize=(7.6, 5.6))
     im = ax.imshow(data, cmap="magma", vmin=0, vmax=1, aspect="auto")
     ax.set_xticks(range(4), [name.replace("_", " ").title() for name in CLASSES])
     ax.set_yticks(range(len(HEATMAP_MODELS)), [item[3] for item in HEATMAP_MODELS])
@@ -193,6 +224,24 @@ def per_class_heatmap() -> None:
     plt.close(fig)
 
 
+def comparison_label(member: dict) -> str:
+    """Name a comparison in the direction its delta is actually computed.
+
+    ``member["runs"]`` is ``[a_runs, b_runs]`` and ``delta = a - b``, so the "a" side must be
+    named first for the caption rule ("positive favours the first named side") to hold.
+    """
+
+    def side(runs: list[str]) -> tuple[str, str]:
+        parts = runs[0].split("__")
+        return parts[0], parts[1]
+
+    (a_model, a_variant), (b_model, b_variant) = side(member["runs"][0]), side(member["runs"][1])
+    name = (
+        f"{a_model} {a_variant} vs {b_variant}" if a_model == b_model else f"{a_model} vs {b_model}"
+    )
+    return name.replace("_", " ")
+
+
 def hypothesis_forest() -> None:
     display = []
     family_names = {
@@ -203,9 +252,11 @@ def hypothesis_forest() -> None:
     }
     for family in ("A", "B", "C", "E"):
         for member in VERDICTS["families"][family]["members"]:
-            name = member["comparison"].replace("_", " ")
-            display.append((family, name, member))
-    fig, ax = plt.subplots(figsize=(8.2, 5.5))
+            # Derive the row label from the run ids so the first named side is always the "a"
+            # side of the sealed selector, i.e. the side a positive delta favours. The stored
+            # comparison key does not encode that direction (e.g. "majority_vs_unet" is a=unet).
+            display.append((family, comparison_label(member), member))
+    fig, ax = plt.subplots(figsize=(8.6, 5.5))
     for y, (_, _, item) in enumerate(display):
         significant = item["decision"] == "significant"
         color = "#0072B2" if significant else "#8A8F98"
@@ -213,11 +264,13 @@ def hypothesis_forest() -> None:
         ax.scatter(item["delta"], y, s=44, color=color, edgecolor="white", zorder=3)
         p = item.get("holm_p")
         p_text = "" if p is None else ("$<10^{-3}$" if p < 0.001 else f"{p:.3f}")
-        ax.text(0.86, y, p_text, va="center", ha="right", fontsize=7)
+        # Reserved gutter beyond every interval end, so the annotation cannot overprint a marker.
+        ax.text(1.14, y, p_text, va="center", ha="right", fontsize=7)
     ax.axvline(0, color="#222", lw=1)
     ax.set_yticks(range(len(display)), [f"{family_names[f]}: {n}" for f, n, _ in display])
     ax.invert_yaxis()
-    ax.set_xlim(-0.18, 0.88)
+    ax.set_xlim(-0.18, 1.16)
+    ax.set_xticks(np.arange(-0.1, 0.81, 0.1))
     ax.set_xlabel("Paired mIoU difference with percentile 90% CI")
     ax.set_title("Preregistered effects (right column: Holm-adjusted p)")
     ax.grid(axis="x", color="#E2E4E8", lw=0.8)
@@ -461,6 +514,27 @@ def write_tables() -> None:
         hlines.append(f"{hid} & {decision} & {key} & {p}" + r" \\ ")
     hlines += [r"\bottomrule", r"\end{tabular}"]
     (GEN / "hypothesis_summary.tex").write_text("\n".join(hlines) + "\n", encoding="utf-8")
+
+    clines = [
+        r"\begin{tabular}{llrrr}",
+        r"\toprule",
+        r"Comparison & Class & $\Delta$ \iou{} & 90\% CI & Adjusted $p$ \\",
+        r"\midrule",
+    ]
+    for index, member in enumerate(VERDICTS["families"]["C"]["members"]):
+        if index:
+            clines.append(r"\midrule")
+        for position, terrain in enumerate(CLASSES):
+            cell = member["per_class"][terrain]
+            # Name the comparison once per block; repeating it on every row is noise.
+            label = escape(comparison_label(member)) if position == 0 else ""
+            clines.append(
+                f"{label} & {escape(terrain)} & {cell['delta']:+.4f} & "
+                f"$[{cell['ci_low']:+.3f},{cell['ci_high']:+.3f}]$ & "
+                f"{cell['holm_p']:.3f}" + r" \\"
+            )
+    clines += [r"\bottomrule", r"\end{tabular}"]
+    (GEN / "family_c_per_class.tex").write_text("\n".join(clines) + "\n", encoding="utf-8")
 
     compact = {
         "generated_from": [

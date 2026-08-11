@@ -246,3 +246,101 @@ There is no repository-level license grant.
 Hardware inspection on this server showed two visible `Tesla V100-SXM2-32GB` devices (32,768 MiB
 each, driver 580.159.03). This corrects the earlier 16 GB assumption but is not a portable protocol
 requirement. The confirmatory GPU sweep has not completed; the CPU smoke remains non-scientific.
+
+## 2026-08-10 — final-report review pass · branch `paper-final-revisions`
+
+Audited the final report source against the sealed artifacts before submission. The
+integrity trail held everywhere it was checked: all 47 Protocol-V5 hashes still match, the V5
+digest quoted in §4.3 recomputes, every effect/CI/adjusted-p in §5 matches `verdicts.json`, all
+twelve Table-1 rows reproduce from `results_store.csv`, the 179.1 V100-hours and 5.37 h median
+recompute from the 30 manifests, and the store still holds 328 rows with no duplicate
+`(run_id, scope, stratum, metric)` keys. No result changed in this pass; the regenerated
+`generated/*.tex` are byte-identical apart from line endings.
+
+Ten defects were fixed. **Claims:** the abstract quoted a conventional-system range of
+0.810--0.824 and an "all exceed majority by at least 0.754", both of which exclude scratch
+SegFormer-B2 (0.737); scoped to the three preregistered comparisons and widened the range.
+**Substance:** the per-class store shows SAM's region-oracle at 0.926 big-rock IoU against
+0.105--0.514 for every learned system, so its aggregate deficit is confined to soil/bedrock/sand.
+The Discussion previously concluded that mask granularity is not decisive, which is true only in
+aggregate; §5.3, §6, and the Conclusion now separate the aggregate verdict from the inverted
+rare-class evidence, and the heatmap shows the complete twelve-system inventory instead of the
+pretrained-only subset. §5.3 and §6 also report the per-seed H4 pattern (1414 improves, 1415 flat,
+1416 supplies the whole 0.030 mean drop) rather than implying uniform mild degradation.
+**Figures:** the capacity panel's labels overprinted into illegibility exactly on the SegFormer-B0
+points carrying the efficiency argument (now hand-anchored with leader lines); the forest plot
+labelled Family-A rows `majority vs unet` while plotting `unet - majority`, contradicting its own
+caption (row labels are now derived from the selector's a/b run ids, so they cannot drift); p-value
+annotations and seed-mean values moved into reserved gutters; Figure 1 gained the four-class colour
+key its caption promised. **Dangling content:** Figure 3's caption promised Family-C per-class
+tests "in the appendix" that did not exist — added as generated Table 3; the four orphaned appendix
+figures are now cross-referenced. **Appendix B:** the MPBA gate list named routing use, which
+passed in all four cells, and omitted the content-only control, which failed in three; corrected
+against `mpba/promotion.json`.
+
+`paper/generate_final_assets.py` is not under the V5 seal (only `scripts/` and `src/aresseg/` are),
+so the figure work needed no amendment. Qualitative panels were not regenerated because the
+prediction rasters are intentionally untracked.
+
+**Gate:** 134 tests green, ruff + black clean, `latexmk` builds 12 pages with zero overfull boxes
+and zero undefined references; main body still ends on page 7, inside the 9-page limit. The
+pre-existing `tests/test_mpba_runner.py` collection error on Windows (`import fcntl` in
+`scripts/run_mpba_experiment.py`) is unrelated and untouched.
+
+## 2026-08-10 — drop the submission checklist, de-brand the report files
+
+Per user request the report is no longer presented as a conference submission.
+
+- Removed the paper checklist section and deleted `paper/final_checklist.tex`.
+- `paper/roth_final_neurips.{tex,pdf}` -> `paper/roth_final_report.{tex,pdf}`.
+- `paper/neurips2026/` -> `paper/style/`, and its style file -> `style/reportfmt.sty`
+  (`\ProvidesPackage{style/reportfmt}`, which also clears the long-standing
+  requested-vs-provided package-name warning). Deleted the two unused upstream
+  template documents that shipped alongside it; only the style file was ever used.
+- Updated the `\usepackage` line, the README report links, and the asset-generator
+  docstring.
+
+Layout is unchanged: the style file is vendored as-is and the report has always
+built with the `[preprint]` option, under which the conference track strings are
+never typeset and the first-page notice reads only "Preprint." A provenance header
+now records the rename and keeps the upstream authorship credit.
+
+Two references remain by design and should not be scrubbed: the vendored style
+file's upstream credit and internal `@neurips*` macro names (third-party code, none
+of it rendered), and the SegFormer citation's publication venue in
+`paper/references.bib` and `proposal/roth_proposal.tex` — that is a factual
+bibliographic record.
+
+**Gate:** `latexmk` builds 11 pages (was 12; the checklist was the difference) with
+zero overfull boxes, zero undefined references, and no package warnings; a text scan
+of the built PDF finds no checklist content and no conference acronym. 134 tests
+green, ruff + black clean.
+
+## 2026-08-10 — prose pass (ASD-STE100 + stop-slop) and author email
+
+Applied the `asd-ste100` and `stop-slop` skills to the report prose, and added
+`jroth32@jh.edu` to the author block.
+
+Measured effect on the body text: em dashes 8 -> 0; discretionary adverbs 22 -> 0
+(five numeric or precision qualifiers kept on purpose); sentences over 25 words
+9 -> 2, both coordinate inventories that STE permits as lists rather than nested
+clauses. Passive constructions with a real actor are now active ("We evaluate the
+best checkpoint once", "We reject H2"). Removed the false-agency phrasings the
+per-class rewrite had introduced the day before ("the mean hides", "the aggregate
+hides", "which localizes the gap").
+
+Guard: the two skills target agent output and essays, so three of their rules were
+not applied to a research paper — "use You / put the reader in the room", the ban on
+three-item lists where the list is a factual enumeration, and the ban on "not X"
+constructions where the negation is a required scientific caveat (for example
+"Failure of H2 or H3 does not prove equivalence", and the Table 2 note that
+"Rejected" is not evidence of equivalence). Dropping those would change what the
+paper claims.
+
+Numbers were diffed token by token against the previous revision. Every figure is
+preserved; the only additions are the author email and one new value, scratch
+SegFormer-B2's seed standard deviation of 0.056, which matches Table 1.
+
+**Gate:** `latexmk` builds 11 pages with zero overfull boxes, zero undefined
+references, and no package warnings. 17/17 citations resolve, no dangling refs, no
+unreferenced labels, all 47 Protocol-V5 hashes verify, 134 tests green.
