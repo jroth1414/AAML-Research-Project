@@ -315,3 +315,32 @@ bibliographic record.
 zero overfull boxes, zero undefined references, and no package warnings; a text scan
 of the built PDF finds no checklist content and no conference acronym. 134 tests
 green, ruff + black clean.
+
+## 2026-08-10 — prose pass (ASD-STE100 + stop-slop) and author email
+
+Applied the `asd-ste100` and `stop-slop` skills to the report prose, and added
+`jroth32@jh.edu` to the author block.
+
+Measured effect on the body text: em dashes 8 -> 0; discretionary adverbs 22 -> 0
+(five numeric or precision qualifiers kept on purpose); sentences over 25 words
+9 -> 2, both coordinate inventories that STE permits as lists rather than nested
+clauses. Passive constructions with a real actor are now active ("We evaluate the
+best checkpoint once", "We reject H2"). Removed the false-agency phrasings the
+per-class rewrite had introduced the day before ("the mean hides", "the aggregate
+hides", "which localizes the gap").
+
+Guard: the two skills target agent output and essays, so three of their rules were
+not applied to a research paper — "use You / put the reader in the room", the ban on
+three-item lists where the list is a factual enumeration, and the ban on "not X"
+constructions where the negation is a required scientific caveat (for example
+"Failure of H2 or H3 does not prove equivalence", and the Table 2 note that
+"Rejected" is not evidence of equivalence). Dropping those would change what the
+paper claims.
+
+Numbers were diffed token by token against the previous revision. Every figure is
+preserved; the only additions are the author email and one new value, scratch
+SegFormer-B2's seed standard deviation of 0.056, which matches Table 1.
+
+**Gate:** `latexmk` builds 11 pages with zero overfull boxes, zero undefined
+references, and no package warnings. 17/17 citations resolve, no dangling refs, no
+unreferenced labels, all 47 Protocol-V5 hashes verify, 134 tests green.
