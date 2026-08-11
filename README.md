@@ -14,6 +14,7 @@ The completed study contains 30 learned three-seed runs plus the majority and SA
 
 - [Final research report (PDF)](paper/roth_final_report.pdf)
 - [LaTeX source](paper/roth_final_report.tex)
+- [Executed final showcase notebook](notebooks/final_showcase.ipynb)
 - [Machine-readable hypothesis verdicts](experiments/manifests/verdicts.json)
 - [Generated final result summary](paper/generated/final_results.json)
 
@@ -28,6 +29,20 @@ The completed study contains 30 learned three-seed runs plus the majority and SA
 ![Curiosity qualitative predictions for representative AresSeg systems](paper/figures/final/qualitative_msl.png)
 
 *A fixed expert-test scene with substantial big-rock coverage, its expert label, and seed-1414 predictions. Black pixels are ignored. This diagnostic scene was selected for rare-class coverage, not because it maximized a model score.*
+
+## Final showcase notebook
+
+The executed final notebook is a roughly 20-minute, course-facing walkthrough of the research
+question, controlled pipeline, data shift, all 30 learned runs, live checkpoint predictions,
+Grad-CAM, corrected hypothesis evidence, and Curiosity-to-MER transfer. Its live demonstration
+loads the seed-1414 U-Net/ResNet-34, SegFormer-B0, and DINOv3-SAT checkpoints; scientific conclusions
+continue to come from the sealed three-seed result store rather than the selected scenes.
+
+Re-execution requires the staged merged-0.6 dataset, all local experiment checkpoints, a CUDA GPU,
+accepted DINOv3 Hugging Face access in `.env`, and the verified DINO snapshot under
+`data/cache/huggingface/`. The saved outputs remain directly inspectable without those untracked
+assets. Run the notebook from the repository root or `notebooks/` using the project Python 3.11
+environment.
 
 ## Research protocol
 
